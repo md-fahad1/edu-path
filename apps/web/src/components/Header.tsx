@@ -16,6 +16,7 @@ const NAV = [
   { href: '/model-test', label: 'মডেল টেস্ট' },
   { href: '/interview', label: 'ইন্টারভিউ' },
   { href: '/pricing', label: 'প্রিমিয়াম' },
+  { href: '/grammar', label: 'গ্রামার' },
 ];
 
 // shudhu login user-er jonno

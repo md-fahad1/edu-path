@@ -77,3 +77,8 @@ html,
 body {
   overflow-x: clip;
 }
+@media print {
+  header.sticky, footer, nav, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  @page { margin: 16mm; }
+}

@@ -8,7 +8,7 @@ import '@fontsource/hind-siliguri/latin-500.css';
 import '@fontsource/hind-siliguri/latin-600.css';
 import '@fontsource/hind-siliguri/latin-700.css';
 import './globals.css';
-import { Header } from '@/components/Header';
+import { SiteChrome } from '@/components/SiteChrome';
 import { Footer } from '@/components/Footer';
 import { Providers } from '@/components/Providers';
 import { SITE, SITE_NAME } from '@/lib/utils';
@@ -36,9 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased">
         <Providers>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">মূল কনটেন্টে যান</a>
-          <Header />
-          <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-          <Footer />
+          <SiteChrome footer={<Footer />}>{children}</SiteChrome>
         </Providers>
       </body>
     </html>

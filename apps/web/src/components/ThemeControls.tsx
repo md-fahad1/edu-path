@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-
+import { LangToggle } from './Lang';
 type Theme = 'light' | 'dark' | 'system';
 type Size = 'sm' | 'md' | 'lg';
 
@@ -70,7 +70,8 @@ export function ThemeControls() {
   const pickSize = (s: Size) => { setSize(s); save('fs', s); applySize(s); };
 
   return (
-    <div className="relative" ref={box}>
+    <div className="relative flex items-center gap-1" ref={box}>
+      <LangToggle />
       <button
         type="button"
         className="grid size-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100"

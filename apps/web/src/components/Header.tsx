@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { SITE_NAME, cn } from '@/lib/utils';
 import { btnClass } from './ui';
 import { SearchBox } from './SearchBox';
 import { ThemeControls } from './ThemeControls';
+import { T } from './Lang';
 
 const NAV = [
   { href: '/hsc', label: 'এইচএসসি' },
@@ -14,72 +15,128 @@ const NAV = [
   { href: '/admission', label: 'ভর্তি পরীক্ষা' },
   { href: '/practice', label: 'প্র্যাকটিস' },
   { href: '/model-test', label: 'মডেল টেস্ট' },
+  { href: '/grammar', label: 'গ্রামার' },
   { href: '/interview', label: 'ইন্টারভিউ' },
   { href: '/pricing', label: 'প্রিমিয়াম' },
-  { href: '/grammar', label: 'গ্রামার' },
 ];
 
-// shudhu login user-er jonno
-const USER_NAV = [
-  { href: '/challenge', label: '🎯 চ্যালেঞ্জ' },
-  { href: '/leaderboard', label: '🏆 লিডারবোর্ড' },
+// শুধু লগইন করা ইউজারের জন্য
+const ACCOUNT = [
+  { href: '/dashboard', label: 'ড্যাশবোর্ড' },
+  { href: '/challenge', label: 'চ্যালেঞ্জ' },
+  { href: '/leaderboard', label: 'লিডারবোর্ড' },
+  { href: '/notebook', label: 'নোটবুক' },
+  { href: '/bookmarks', label: 'বুকমার্ক' },
+  { href: '/profile', label: 'প্রোফাইল' },
 ];
+
+const iconBtn = 'grid size-9 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-100';
+const icon = (d: string) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d={d} /></svg>
+);
 
 export function Header() {
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<'menu' | 'search' | 'account' | null>(null);
   const path = usePathname();
   const router = useRouter();
   const { user, ready, logout } = useAuth();
-  useEffect(() => setOpen(false), [path]);
+  const ref = useRef<HTMLElement>(null);
+  const toggle = (p: 'menu' | 'search' | 'account') => setPanel((x) => (x === p ? null : p));
+  const active = (href: string) => path === href || path.startsWith(`${href}/`);
+  const nav = NAV.filter((n) => user?.role !== 'ADMIN' || n.href !== '/practice');
+
+  useEffect(() => setPanel(null), [path]);
+
+  useEffect(() => {
+    if (!panel) return;
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setPanel(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(null); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+  }, [panel]);
+
+  const item = (href: string, label: string) => (
+    <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined} onClick={() => setPanel(null)}
+      className={cn('block rounded-lg px-3 py-2.5 text-[15px] font-medium', active(href) ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100')}>
+      <T>{label}</T>
+    </Link>
+  );
+
+  const accountLinks = user && (
+    <>
+      {ACCOUNT.filter((n) => user.role !== 'ADMIN' || n.href === '/profile').map((n) => item(n.href, n.label))}
+      {(user.role === 'ADMIN' || user.role === 'TEACHER') && item('/admin', 'অ্যাডমিন প্যানেল')}
+      <button type="button" className="block w-full rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-rose-600 hover:bg-rose-50"
+        onClick={async () => { setPanel(null); await logout(); router.push('/'); }}>
+        <T>লগআউট</T>
+      </button>
+    </>
+  );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6">
-        <button className="-ml-2 rounded-lg p-2 text-slate-700 hover:bg-slate-100 lg:hidden" aria-label="মেনু" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} /></svg>
+    <header ref={ref} className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:px-6">
+        <button type="button" className={cn(iconBtn, 'xl:hidden')} aria-label="মেনু" aria-expanded={panel === 'menu'} onClick={() => toggle('menu')}>
+          {icon(panel === 'menu' ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16')}
         </button>
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold text-brand-700">
+
+        <Link href="/" className="flex shrink-0 items-center gap-2 text-lg font-bold text-brand-700">
           <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">শ</span>
-          <span className="hidden sm:inline">{SITE_NAME}</span>
+          <span className="hidden whitespace-nowrap min-[440px]:inline">{SITE_NAME}</span>
         </Link>
-        <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="প্রধান মেনু">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined} className={cn('rounded-lg px-3 py-2 text-[15px] font-medium hover:bg-slate-100', path.startsWith(n.href) ? 'text-brand-700' : 'text-slate-700')}>{n.label}</Link>
-          ))}
-          {user && USER_NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={cn('hidden rounded-lg px-3 py-2 text-[15px] font-medium hover:bg-slate-100 xl:block', path.startsWith(n.href) ? 'text-brand-700' : 'text-slate-700')}>{n.label}</Link>
+
+        <nav className="ml-6 hidden h-full items-stretch xl:flex" aria-label="প্রধান মেনু">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
+              className={cn('flex items-center whitespace-nowrap border-b-2 px-3 text-[15px] font-medium transition-colors',
+                active(n.href) ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900')}>
+              <T>{n.label}</T>
+            </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <div className="hidden w-56 md:block xl:w-72"><SearchBox compact /></div>
+
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <button type="button" className={iconBtn} aria-label="সার্চ" aria-expanded={panel === 'search'} onClick={() => toggle('search')}>
+            {icon('M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4')}
+          </button>
           <ThemeControls />
           {!ready ? <span className="skeleton h-9 w-20" /> : user ? (
-            <div className="flex items-center gap-1.5">
-              {(user.role === 'ADMIN' || user.role === 'TEACHER') && <Link href="/admin" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-violet-700 hover:bg-violet-50 sm:block">অ্যাডমিন</Link>}
-              <Link href="/dashboard" className={btnClass('outline', 'sm')}>ড্যাশবোর্ড</Link>
-              <Link href="/notebook" className="hidden rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 sm:block">📓 নোটবুক</Link>
-              <Link href="/profile" className="hidden rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 sm:block">প্রোফাইল</Link>
-              <button className="hidden rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 sm:block" onClick={async () => { await logout(); router.push('/'); }}>লগআউট</button>
+            <div className="relative">
+              <button type="button" aria-label="অ্যাকাউন্ট মেনু" aria-expanded={panel === 'account'} onClick={() => toggle('account')}
+                className="grid size-9 place-items-center rounded-full bg-brand-600 font-semibold uppercase text-white">
+                {Array.from(user.name || 'U')[0]}
+              </button>
+              {panel === 'account' && (
+                <div className="absolute right-0 top-11 z-50 max-h-[75vh] w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <p className="truncate border-b border-slate-200 px-3 pb-2 font-semibold text-slate-900">{user.name}</p>
+                  {accountLinks}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">লগইন</Link>
-              <Link href="/register" className={btnClass('primary', 'sm')}>রেজিস্টার</Link>
-            </div>
+            <>
+              <Link href="/login" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:block"><T>লগইন</T></Link>
+              <Link href="/register" className={btnClass('primary', 'sm', 'whitespace-nowrap')}><T>রেজিস্টার</T></Link>
+            </>
           )}
         </div>
       </div>
-      {open && (
-        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-3 lg:hidden">
-          <div className="mb-3 md:hidden"><SearchBox /></div>
-          <nav className="grid grid-cols-2 gap-1" aria-label="মোবাইল মেনু">
-            {NAV.map((n) => <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2.5 font-medium text-slate-800 hover:bg-slate-50">{n.label}</Link>)}
-            {user && (user.role === 'ADMIN' || user.role === 'TEACHER') && <Link href="/admin" className="rounded-lg px-3 py-2.5 font-medium text-violet-700 hover:bg-violet-50">অ্যাডমিন</Link>}
-            {user && <Link href="/bookmarks" className="rounded-lg px-3 py-2.5 font-medium text-slate-800 hover:bg-slate-50">বুকমার্ক</Link>}
-            {user && <Link href="/notebook" className="rounded-lg px-3 py-2.5 font-medium text-slate-800 hover:bg-slate-50">📓 নোটবুক</Link>}
-            {user && <Link href="/profile" className="rounded-lg px-3 py-2.5 font-medium text-slate-800 hover:bg-slate-50">প্রোফাইল</Link>}
-            {user && <button className="rounded-lg px-3 py-2.5 text-left font-medium text-rose-600 hover:bg-rose-50" onClick={async () => { await logout(); router.push('/'); }}>লগআউট</button>}
+
+      {panel === 'search' && (
+        <div className="absolute inset-x-0 top-full border-b border-slate-200 bg-white p-3 shadow-lg">
+          <div className="mx-auto max-w-2xl"><SearchBox /></div>
+        </div>
+      )}
+
+      {panel === 'menu' && (
+        <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-slate-200 bg-white p-3 shadow-lg xl:hidden">
+          <nav className="mx-auto grid max-w-2xl grid-cols-2 gap-1" aria-label="মোবাইল মেনু">
+            {nav.map((n) => item(n.href, n.label))}
           </nav>
+          {!user && ready && (
+            <div className="mx-auto mt-3 max-w-2xl border-t border-slate-200 pt-3 sm:hidden">{item('/login', 'লগইন')}</div>
+          )}
         </div>
       )}
     </header>

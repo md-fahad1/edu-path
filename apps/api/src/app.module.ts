@@ -22,6 +22,7 @@ import { AdminModule } from './admin/admin.module';
 import { SitemapModule } from './sitemap/sitemap.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { InterviewModule } from './interview/interview.module';
+import { GrammarModule } from './grammar/grammar.module';
 @Controller('health')
 class HealthController {
   constructor(private prisma: PrismaService) {}
@@ -34,7 +35,7 @@ class HealthController {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }]),
-    CommonModule, AuthModule, UsersModule, CatalogModule, QuestionsModule, ExamsModule, TestsModule, PracticeModule,
+    CommonModule, AuthModule, UsersModule, CatalogModule, QuestionsModule,GrammarModule,
     AnalyticsModule,GamificationModule,InterviewModule, BookmarksModule, ReportsModule, SearchModule, SubscriptionsModule, AdminModule, SitemapModule,
   ],
   controllers: [HealthController],
